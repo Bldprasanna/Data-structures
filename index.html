@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linear Data Structures — Interactive Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a38;
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --array: #00d4ff;
+    --array-dim: #003d4d;
+    --linked: #a855f7;
+    --linked-dim: #2d0a4d;
+    --stack: #22c55e;
+    --stack-dim: #0a2d14;
+    --queue: #f97316;
+    --queue-dim: #3d1a05;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+    --display: 'Syne', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); overflow-x:hidden; }
+
+  /* NAV */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 0 2rem; height:60px;
+  }
+  .nav-logo { font-family:var(--display); font-size:1.1rem; font-weight:800; color:var(--text); letter-spacing:-0.5px; }
+  .nav-logo span { color:var(--array); }
+  .nav-links { display:flex; gap:0.25rem; }
+  .nav-link {
+    padding: 0.4rem 0.9rem; border-radius:6px; font-size:0.82rem; font-weight:500;
+    cursor:pointer; transition: all 0.2s; border:none; background:transparent; color:var(--muted);
+  }
+  .nav-link:hover { color:var(--text); background:var(--surface2); }
+  .nav-link.active { color:var(--text); background:var(--surface2); }
+  .nav-link[data-ds="array"].active { color:var(--array); }
+  .nav-link[data-ds="linkedlist"].active { color:var(--linked); }
+  .nav-link[data-ds="stack"].active { color:var(--stack); }
+  .nav-link[data-ds="queue"].active { color:var(--queue); }
+
+  /* HERO */
+  .hero {
+    min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:6rem 2rem 4rem;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,212,255,0.06) 0%, transparent 70%);
+  }
+  .hero-tag { font-family:var(--mono); font-size:0.75rem; color:var(--array); letter-spacing:2px; text-transform:uppercase; margin-bottom:1.5rem; }
+  .hero h1 { font-family:var(--display); font-size:clamp(2.8rem,7vw,6rem); font-weight:800; line-height:0.95; letter-spacing:-3px; margin-bottom:1.5rem; }
+  .hero h1 em { font-style:normal; color:var(--array); }
+  .hero p { font-size:1.05rem; color:var(--muted); max-width:520px; line-height:1.7; margin-bottom:2.5rem; }
+  .hero-ds-pills { display:flex; gap:0.75rem; flex-wrap:wrap; justify-content:center; }
+  .pill {
+    padding:0.5rem 1.2rem; border-radius:999px; font-size:0.82rem; font-weight:600;
+    cursor:pointer; transition:all 0.25s; border:1px solid;
+  }
+  .pill-array { border-color:var(--array); color:var(--array); background:var(--array-dim); }
+  .pill-linked { border-color:var(--linked); color:var(--linked); background:var(--linked-dim); }
+  .pill-stack { border-color:var(--stack); color:var(--stack); background:var(--stack-dim); }
+  .pill-queue { border-color:var(--queue); color:var(--queue); background:var(--queue-dim); }
+  .pill:hover { transform:translateY(-2px); box-shadow:0 8px 24px -4px currentColor; }
+
+  /* MINI HERO ANIMATION */
+  .hero-visual { margin:2rem 0 1rem; display:flex; gap:8px; }
+  .hv-box {
+    width:42px; height:42px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:0.85rem; font-weight:600;
+    animation: float 3s ease-in-out infinite;
+  }
+  .hv-box:nth-child(1) { background:var(--array-dim); border:1.5px solid var(--array); color:var(--array); animation-delay:0s; }
+  .hv-box:nth-child(2) { background:var(--array-dim); border:1.5px solid var(--array); color:var(--array); animation-delay:0.15s; }
+  .hv-box:nth-child(3) { background:var(--array-dim); border:1.5px solid var(--array); color:var(--array); animation-delay:0.3s; }
+  .hv-box:nth-child(4) { background:var(--array-dim); border:1.5px solid var(--array); color:var(--array); animation-delay:0.45s; }
+  .hv-box:nth-child(5) { background:var(--array-dim); border:1.5px solid var(--array); color:var(--array); animation-delay:0.6s; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+  /* SECTIONS */
+  .section { padding:5rem 2rem; max-width:1100px; margin:0 auto; }
+  .section-header { margin-bottom:3rem; }
+  .ds-tag { display:inline-block; font-family:var(--mono); font-size:0.7rem; letter-spacing:2px; text-transform:uppercase; padding:0.3rem 0.8rem; border-radius:4px; margin-bottom:1rem; }
+  .section-title { font-family:var(--display); font-size:clamp(2rem,4vw,3.2rem); font-weight:800; letter-spacing:-1.5px; line-height:1; margin-bottom:0.75rem; }
+  .section-def { font-size:1rem; color:var(--muted); line-height:1.75; max-width:680px; }
+
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:2rem; }
+  @media(max-width:700px){ .grid2{grid-template-columns:1fr;} .nav-links{display:none;} }
+
+  .card {
+    background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.5rem;
+  }
+  .card-label { font-family:var(--mono); font-size:0.7rem; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:0.75rem; }
+  .card h4 { font-size:0.95rem; font-weight:600; margin-bottom:0.5rem; }
+  .card ul { padding-left:1.1rem; }
+  .card li { font-size:0.88rem; color:var(--muted); line-height:1.9; }
+
+  /* TIME COMPLEXITY TABLE */
+  .tc-table { width:100%; border-collapse:collapse; font-size:0.85rem; margin-bottom:2rem; }
+  .tc-table th { font-family:var(--mono); font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--muted); padding:0.6rem 1rem; text-align:left; border-bottom:1px solid var(--border); }
+  .tc-table td { padding:0.65rem 1rem; border-bottom:1px solid rgba(255,255,255,0.04); font-family:var(--mono); }
+  .tc-table tr:hover td { background:var(--surface2); }
+  .o-best { color:#22c55e; }
+  .o-avg { color:#f97316; }
+  .o-worst { color:#ef4444; }
+
+  /* DIVIDER */
+  .divider { border:none; border-top:1px solid var(--border); margin:4rem 0; }
+
+  /* ===== VISUALIZATION PANELS ===== */
+  .viz-panel {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:1.75rem; margin-bottom:2rem;
+  }
+  .viz-title { font-family:var(--mono); font-size:0.72rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:1.25rem; display:flex; align-items:center; gap:0.5rem; }
+  .viz-dot { width:8px; height:8px; border-radius:50%; }
+
+  .viz-controls { display:flex; flex-wrap:wrap; gap:0.6rem; margin-bottom:1.25rem; }
+  .viz-input {
+    background:var(--surface2); border:1px solid var(--border); color:var(--text);
+    font-family:var(--mono); font-size:0.85rem; padding:0.45rem 0.75rem; border-radius:7px;
+    width:90px; outline:none;
+  }
+  .viz-input:focus { border-color:var(--muted); }
+  .btn {
+    padding:0.45rem 1rem; border-radius:7px; font-family:var(--sans); font-size:0.82rem; font-weight:600;
+    cursor:pointer; border:1px solid; transition:all 0.18s;
+  }
+  .btn:active { transform:scale(0.96); }
+  .btn-array { background:var(--array-dim); border-color:var(--array); color:var(--array); }
+  .btn-array:hover { background:var(--array); color:#000; }
+  .btn-linked { background:var(--linked-dim); border-color:var(--linked); color:var(--linked); }
+  .btn-linked:hover { background:var(--linked); color:#fff; }
+  .btn-stack { background:var(--stack-dim); border-color:var(--stack); color:var(--stack); }
+  .btn-stack:hover { background:var(--stack); color:#000; }
+  .btn-queue { background:var(--queue-dim); border-color:var(--queue); color:var(--queue); }
+  .btn-queue:hover { background:var(--queue); color:#000; }
+  .btn-neutral { background:var(--surface2); border-color:var(--border); color:var(--muted); }
+  .btn-neutral:hover { border-color:var(--muted); color:var(--text); }
+
+  .viz-stage {
+    min-height:110px; display:flex; align-items:center; padding:1.25rem 0.5rem;
+    overflow-x:auto; gap:6px; position:relative;
+  }
+  .viz-msg { font-family:var(--mono); font-size:0.78rem; color:var(--muted); margin-top:0.75rem; min-height:1.2rem; }
+
+  /* ARRAY CELL */
+  .arr-cell {
+    display:flex; flex-direction:column; align-items:center; gap:4px; flex-shrink:0;
+  }
+  .arr-box {
+    width:52px; height:52px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:1rem; font-weight:600;
+    border:2px solid var(--array); background:var(--array-dim); color:var(--array);
+    transition: all 0.35s cubic-bezier(.34,1.56,.64,1);
+    position:relative;
+  }
+  .arr-box.highlight { background:var(--array); color:#000; box-shadow:0 0 20px var(--array); }
+  .arr-box.removing { animation: popOut 0.4s forwards; }
+  .arr-box.inserting { animation: popIn 0.4s cubic-bezier(.34,1.56,.64,1) forwards; }
+  .arr-idx { font-family:var(--mono); font-size:0.6rem; color:var(--muted); }
+
+  /* LINKED LIST NODE */
+  .ll-node {
+    display:flex; align-items:center; gap:0px; flex-shrink:0;
+    animation: popIn 0.4s cubic-bezier(.34,1.56,.64,1) forwards;
+  }
+  .ll-box {
+    display:flex; overflow:hidden; border-radius:8px; border:2px solid var(--linked);
+  }
+  .ll-data {
+    width:46px; height:46px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:0.9rem; font-weight:600;
+    background:var(--linked-dim); color:var(--linked);
+  }
+  .ll-ptr {
+    width:26px; height:46px; display:flex; align-items:center; justify-content:center;
+    background:rgba(168,85,247,0.12); color:var(--linked); font-size:0.7rem; font-family:var(--mono);
+  }
+  .ll-arrow {
+    width:32px; height:2px; background:var(--linked); position:relative; margin:0 2px;
+  }
+  .ll-arrow::after { content:'▶'; position:absolute; right:-6px; top:50%; transform:translateY(-50%); color:var(--linked); font-size:0.7rem; }
+  .ll-null {
+    font-family:var(--mono); font-size:0.75rem; color:var(--muted);
+    border:1.5px dashed var(--border); padding:0.3rem 0.5rem; border-radius:6px;
+  }
+  .ll-node.removing .ll-box { animation: popOut 0.4s forwards; }
+  .ll-node.hl .ll-data { background:var(--linked); color:#fff; box-shadow:0 0 18px var(--linked); }
+
+  /* STACK */
+  .stack-stage {
+    flex-direction:column-reverse; align-items:center; justify-content:flex-end; min-height:200px;
+    border:2px dashed var(--border); border-radius:10px; padding:0.75rem 1.5rem; gap:5px;
+  }
+  .stack-item {
+    width:180px; height:46px; border-radius:7px;
+    display:flex; align-items:center; justify-content:space-between; padding:0 1rem;
+    border:2px solid var(--stack); background:var(--stack-dim); color:var(--stack);
+    font-family:var(--mono); font-size:0.92rem; font-weight:600;
+    animation: slideDown 0.35s cubic-bezier(.34,1.56,.64,1) forwards;
+    transition: all 0.3s;
+  }
+  .stack-item.top { background:var(--stack); color:#000; box-shadow:0 0 20px var(--stack); }
+  .stack-item.removing { animation: slideUp 0.35s ease-in forwards; }
+  .stack-label { font-size:0.6rem; font-family:var(--mono); text-transform:uppercase; letter-spacing:1px; }
+  .stack-empty { color:var(--muted); font-family:var(--mono); font-size:0.85rem; align-self:center; }
+
+  /* QUEUE */
+  .queue-stage {
+    flex-direction:row; align-items:center; min-height:100px; gap:4px;
+    border:2px dashed var(--border); border-radius:10px; padding:0.75rem;
+    overflow-x:auto;
+  }
+  .queue-item {
+    min-width:60px; height:58px; border-radius:8px; flex-shrink:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    border:2px solid var(--queue); background:var(--queue-dim); color:var(--queue);
+    font-family:var(--mono); font-size:0.9rem; font-weight:600;
+    animation: slideRight 0.35s cubic-bezier(.34,1.56,.64,1) forwards;
+    padding:0 0.75rem;
+  }
+  .queue-item.front { background:var(--queue); color:#000; box-shadow:0 0 20px var(--queue); }
+  .queue-item.removing { animation: slideLeft 0.35s ease-in forwards; }
+  .queue-pos-label { font-size:0.55rem; text-transform:uppercase; letter-spacing:1px; font-weight:600; opacity:0.7; }
+  .queue-arrow {
+    font-size:1.2rem; color:var(--border); flex-shrink:0;
+  }
+
+  /* POINTER LABELS */
+  .ptr-label {
+    font-family:var(--mono); font-size:0.6rem; text-transform:uppercase; letter-spacing:1px;
+    padding:0.15rem 0.35rem; border-radius:3px; margin-bottom:2px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes popIn {
+    from { opacity:0; transform:scale(0.5) translateY(-15px); }
+    to   { opacity:1; transform:scale(1) translateY(0); }
+  }
+  @keyframes popOut {
+    from { opacity:1; transform:scale(1); }
+    to   { opacity:0; transform:scale(0.4) translateY(-20px); }
+  }
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-30px) scaleY(0.6); }
+    to   { opacity:1; transform:translateY(0) scaleY(1); }
+  }
+  @keyframes slideUp {
+    from { opacity:1; transform:translateY(0); }
+    to   { opacity:0; transform:translateY(-35px) scaleX(0.6); }
+  }
+  @keyframes slideRight {
+    from { opacity:0; transform:translateX(40px) scaleX(0.5); }
+    to   { opacity:1; transform:translateX(0) scaleX(1); }
+  }
+  @keyframes slideLeft {
+    from { opacity:1; transform:translateX(0); }
+    to   { opacity:0; transform:translateX(-40px) scaleX(0.3); }
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* SECTION DIVIDERS */
+  .section-divider {
+    display:flex; align-items:center; gap:1rem; margin:5rem 0 4rem;
+  }
+  .sd-line { flex:1; height:1px; background:var(--border); }
+  .sd-icon { font-size:1.2rem; }
+
+  /* SEARCH highlight for array */
+  .arr-box.searching { animation: pulse 0.5s infinite; border-color:yellow; color:yellow; }
+  .arr-box.found { background:#fbbf24; color:#000; border-color:#fbbf24; box-shadow:0 0 20px #fbbf24; }
+
+  /* INDEX display for array */
+  .arr-index-row { display:flex; gap:6px; padding:0 0.5rem; margin-top:2px; }
+  .arr-index-cell { width:52px; text-align:center; font-family:var(--mono); font-size:0.6rem; color:var(--muted); flex-shrink:0; }
+
+  /* Footer */
+  footer { text-align:center; padding:3rem; color:var(--muted); font-size:0.82rem; border-top:1px solid var(--border); }
+  footer span { color:var(--array); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">linear<span>.</span>ds</div>
+  <div class="nav-links">
+    <button class="nav-link" data-ds="array" onclick="scrollTo('array-section')">Array</button>
+    <button class="nav-link" data-ds="linkedlist" onclick="scrollTo('ll-section')">Linked List</button>
+    <button class="nav-link" data-ds="stack" onclick="scrollTo('stack-section')">Stack</button>
+    <button class="nav-link" data-ds="queue" onclick="scrollTo('queue-section')">Queue</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">interactive guide</div>
+  <div class="hero-visual">
+    <div class="hv-box">7</div>
+    <div class="hv-box">3</div>
+    <div class="hv-box">9</div>
+    <div class="hv-box">1</div>
+    <div class="hv-box">5</div>
+  </div>
+  <h1>Linear<br><em>Data Structures</em></h1>
+  <p>Explore Arrays, Linked Lists, Stacks, and Queues with live animations, operations, time complexity tables, and real-world applications.</p>
+  <div class="hero-ds-pills">
+    <div class="pill pill-array" onclick="scrollTo('array-section')">[ ] Array</div>
+    <div class="pill pill-linked" onclick="scrollTo('ll-section')">→ Linked List</div>
+    <div class="pill pill-stack" onclick="scrollTo('stack-section')">↑ Stack</div>
+    <div class="pill pill-queue" onclick="scrollTo('queue-section')">⇒ Queue</div>
+  </div>
+</section>
+
+<!-- ===== ARRAY ===== -->
+<section class="section" id="array-section">
+  <div class="section-header">
+    <div class="ds-tag" style="background:var(--array-dim);color:var(--array);">// 01 — Array</div>
+    <div class="section-title" style="color:var(--array);">Array</div>
+    <p class="section-def">A contiguous block of memory storing elements of the same type, each accessible via a numeric index in <strong>O(1)</strong> time. The simplest and most fundamental data structure in computing.</p>
+  </div>
+
+  <!-- VISUALIZATION -->
+  <div class="viz-panel">
+    <div class="viz-title"><div class="viz-dot" style="background:var(--array)"></div> Live Array Visualization</div>
+    <div class="viz-controls">
+      <input class="viz-input" id="arr-val" type="number" placeholder="value" />
+      <input class="viz-input" id="arr-idx" type="number" placeholder="index" style="width:70px" />
+      <button class="btn btn-array" onclick="arrInsert()">Insert</button>
+      <button class="btn btn-array" onclick="arrDelete()">Delete at idx</button>
+      <button class="btn btn-array" onclick="arrSearch()">Search</button>
+      <button class="btn btn-array" onclick="arrAccess()">Access idx</button>
+      <button class="btn btn-neutral" onclick="arrReset()">Reset</button>
+    </div>
+    <div class="viz-stage" id="arr-stage"></div>
+    <div class="arr-index-row" id="arr-idx-row"></div>
+    <div class="viz-msg" id="arr-msg">Array initialized with 5 elements.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label" style="color:var(--array)">Applications</div>
+      <ul>
+        <li>Storing and accessing tabular data (matrices, spreadsheets)</li>
+        <li>Image pixel storage (2D / 3D arrays)</li>
+        <li>Lookup tables and hash table backing stores</li>
+        <li>Buffer management in I/O and networking</li>
+        <li>Dynamic programming memoization tables</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-label" style="color:var(--array)">Key Properties</div>
+      <ul>
+        <li>Fixed size (static) or resizable (dynamic)</li>
+        <li>Zero-indexed in most languages</li>
+        <li>Cache-friendly due to contiguous memory</li>
+        <li>Random access in O(1)</li>
+        <li>Insertion/deletion in middle is O(n)</li>
+      </ul>
+    </div>
+  </div>
+  <table class="tc-table">
+    <thead><tr><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr></thead>
+    <tbody>
+      <tr><td>Access</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>—</td></tr>
+      <tr><td>Search</td><td class="o-best">O(1)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>—</td></tr>
+      <tr><td>Insert (end)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-avg">O(n)*</td><td>O(n)</td></tr>
+      <tr><td>Insert (middle)</td><td class="o-avg">O(n)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>O(n)</td></tr>
+      <tr><td>Delete</td><td class="o-avg">O(n)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>O(n)</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:0.75rem;color:var(--muted)">* O(n) amortized for dynamic array resize</p>
+</section>
+
+<div class="section-divider" style="max-width:1100px;margin-left:auto;margin-right:auto;padding:0 2rem">
+  <div class="sd-line"></div><div class="sd-icon">→</div><div class="sd-line"></div>
+</div>
+
+<!-- ===== LINKED LIST ===== -->
+<section class="section" id="ll-section">
+  <div class="section-header">
+    <div class="ds-tag" style="background:var(--linked-dim);color:var(--linked);">// 02 — Linked List</div>
+    <div class="section-title" style="color:var(--linked);">Linked List</div>
+    <p class="section-def">A sequence of nodes where each node stores a value and a pointer to the next node. Nodes are scattered in memory, linked by references — enabling cheap insertion and deletion at the cost of random access.</p>
+  </div>
+
+  <div class="viz-panel">
+    <div class="viz-title"><div class="viz-dot" style="background:var(--linked)"></div> Live Linked List Visualization</div>
+    <div class="viz-controls">
+      <input class="viz-input" id="ll-val" type="number" placeholder="value" />
+      <button class="btn btn-linked" onclick="llPrepend()">Prepend</button>
+      <button class="btn btn-linked" onclick="llAppend()">Append</button>
+      <button class="btn btn-linked" onclick="llDeleteHead()">Delete Head</button>
+      <button class="btn btn-linked" onclick="llDeleteTail()">Delete Tail</button>
+      <button class="btn btn-linked" onclick="llSearch()">Search</button>
+      <button class="btn btn-neutral" onclick="llReset()">Reset</button>
+    </div>
+    <div class="viz-stage" id="ll-stage" style="min-height:90px"></div>
+    <div class="viz-msg" id="ll-msg">Linked list initialized with 4 nodes.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label" style="color:var(--linked)">Applications</div>
+      <ul>
+        <li>Implementing stacks and queues efficiently</li>
+        <li>Undo/redo history in text editors</li>
+        <li>Music playlist (doubly linked list)</li>
+        <li>Memory allocator free lists</li>
+        <li>Adjacency list representation of graphs</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-label" style="color:var(--linked)">Variants</div>
+      <ul>
+        <li><strong>Singly Linked</strong> — one directional pointer (→)</li>
+        <li><strong>Doubly Linked</strong> — forward and backward pointers (⇆)</li>
+        <li><strong>Circular</strong> — tail points back to head</li>
+        <li>No random access — must traverse from head</li>
+        <li>O(1) insert/delete with pointer to node</li>
+      </ul>
+    </div>
+  </div>
+  <table class="tc-table">
+    <thead><tr><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr></thead>
+    <tbody>
+      <tr><td>Access</td><td class="o-avg">O(n)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>—</td></tr>
+      <tr><td>Search</td><td class="o-best">O(1)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>—</td></tr>
+      <tr><td>Insert (head)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Insert (tail)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)*</td><td>O(n)</td></tr>
+      <tr><td>Delete (head)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Delete (by value)</td><td class="o-best">O(1)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>O(n)</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:0.75rem;color:var(--muted)">* O(1) if tail pointer maintained</p>
+</section>
+
+<div class="section-divider" style="max-width:1100px;margin-left:auto;margin-right:auto;padding:0 2rem">
+  <div class="sd-line"></div><div class="sd-icon">↑</div><div class="sd-line"></div>
+</div>
+
+<!-- ===== STACK ===== -->
+<section class="section" id="stack-section">
+  <div class="section-header">
+    <div class="ds-tag" style="background:var(--stack-dim);color:var(--stack);">// 03 — Stack</div>
+    <div class="section-title" style="color:var(--stack);">Stack</div>
+    <p class="section-def">A LIFO (Last In, First Out) data structure. Like a stack of plates — you can only add or remove from the top. Push adds to top, Pop removes from top, Peek reads the top without removing it.</p>
+  </div>
+
+  <div class="viz-panel">
+    <div class="viz-title"><div class="viz-dot" style="background:var(--stack)"></div> Live Stack Visualization</div>
+    <div class="viz-controls">
+      <input class="viz-input" id="stack-val" type="number" placeholder="value" />
+      <button class="btn btn-stack" onclick="stackPush()">Push ↑</button>
+      <button class="btn btn-stack" onclick="stackPop()">Pop ↓</button>
+      <button class="btn btn-stack" onclick="stackPeek()">Peek</button>
+      <button class="btn btn-neutral" onclick="stackReset()">Reset</button>
+    </div>
+    <div class="viz-stage stack-stage" id="stack-stage">
+      <div class="stack-empty" id="stack-empty" style="display:none">Stack is empty</div>
+    </div>
+    <div class="viz-msg" id="stack-msg">Stack initialized. Push elements to begin.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label" style="color:var(--stack)">Applications</div>
+      <ul>
+        <li>Function call stack (recursion, execution context)</li>
+        <li>Undo functionality in editors</li>
+        <li>Browser back/forward history</li>
+        <li>Expression evaluation (infix → postfix)</li>
+        <li>Balanced parentheses validation</li>
+        <li>DFS (Depth-First Search) traversal</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-label" style="color:var(--stack)">Core Operations</div>
+      <ul>
+        <li><strong>Push</strong> — Add element to top</li>
+        <li><strong>Pop</strong> — Remove and return top element</li>
+        <li><strong>Peek / Top</strong> — Read top without removing</li>
+        <li><strong>isEmpty</strong> — Check if stack is empty</li>
+        <li><strong>isFull</strong> — Check if stack is full (bounded)</li>
+      </ul>
+    </div>
+  </div>
+  <table class="tc-table">
+    <thead><tr><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr></thead>
+    <tbody>
+      <tr><td>Push</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Pop</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Peek</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>—</td></tr>
+      <tr><td>Search</td><td class="o-best">O(1)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>—</td></tr>
+      <tr><td>isEmpty</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="section-divider" style="max-width:1100px;margin-left:auto;margin-right:auto;padding:0 2rem">
+  <div class="sd-line"></div><div class="sd-icon">⇒</div><div class="sd-line"></div>
+</div>
+
+<!-- ===== QUEUE ===== -->
+<section class="section" id="queue-section">
+  <div class="section-header">
+    <div class="ds-tag" style="background:var(--queue-dim);color:var(--queue);">// 04 — Queue</div>
+    <div class="section-title" style="color:var(--queue);">Queue</div>
+    <p class="section-def">A FIFO (First In, First Out) data structure. Like a real-world queue at a counter — the first person to join is the first to be served. Enqueue adds to the rear, Dequeue removes from the front.</p>
+  </div>
+
+  <div class="viz-panel">
+    <div class="viz-title"><div class="viz-dot" style="background:var(--queue)"></div> Live Queue Visualization</div>
+    <div class="viz-controls">
+      <input class="viz-input" id="queue-val" type="number" placeholder="value" />
+      <button class="btn btn-queue" onclick="queueEnqueue()">Enqueue →</button>
+      <button class="btn btn-queue" onclick="queueDequeue()">Dequeue ←</button>
+      <button class="btn btn-queue" onclick="queuePeek()">Peek Front</button>
+      <button class="btn btn-neutral" onclick="queueReset()">Reset</button>
+    </div>
+    <div class="viz-stage queue-stage" id="queue-stage"></div>
+    <div class="viz-msg" id="queue-msg">Queue initialized. Enqueue elements to begin.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-label" style="color:var(--queue)">Applications</div>
+      <ul>
+        <li>CPU and disk scheduling (process queues)</li>
+        <li>Printer job spooling</li>
+        <li>BFS (Breadth-First Search) graph traversal</li>
+        <li>Web server request handling</li>
+        <li>Message queues in distributed systems (Kafka, RabbitMQ)</li>
+        <li>Asynchronous data transfer (I/O buffers)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-label" style="color:var(--queue)">Variants</div>
+      <ul>
+        <li><strong>Simple Queue</strong> — standard FIFO</li>
+        <li><strong>Circular Queue</strong> — rear wraps to front (efficient)</li>
+        <li><strong>Priority Queue</strong> — dequeue by priority not order</li>
+        <li><strong>Deque</strong> — insert/remove from both ends</li>
+        <li>Implemented via arrays or linked lists</li>
+      </ul>
+    </div>
+  </div>
+  <table class="tc-table">
+    <thead><tr><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr></thead>
+    <tbody>
+      <tr><td>Enqueue</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Dequeue</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>O(n)</td></tr>
+      <tr><td>Peek / Front</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>—</td></tr>
+      <tr><td>Search</td><td class="o-best">O(1)</td><td class="o-avg">O(n)</td><td class="o-worst">O(n)</td><td>—</td></tr>
+      <tr><td>isEmpty</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td class="o-best">O(1)</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  Built with care — <span>linear data structures</span> interactive guide. Click the pills above to jump to any section.
+</footer>
+
+<script>
+// ======== UTILITY ========
+function scrollTo(id) {
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+}
+function setMsg(id, msg) {
+  document.getElementById(id).textContent = msg;
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ======== ARRAY ========
+let arrData = [14, 7, 23, 5, 31];
+let arrSearching = false;
+
+function renderArray(highlight=-1, cls='highlight') {
+  const stage = document.getElementById('arr-stage');
+  const idxRow = document.getElementById('arr-idx-row');
+  stage.innerHTML = '';
+  idxRow.innerHTML = '';
+  arrData.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'arr-cell';
+    const box = document.createElement('div');
+    box.className = 'arr-box' + (i === highlight ? ' ' + cls : '');
+    box.textContent = v;
+    box.id = 'arr-box-' + i;
+    cell.appendChild(box);
+    stage.appendChild(cell);
+    const idxCell = document.createElement('div');
+    idxCell.className = 'arr-index-cell';
+    idxCell.textContent = '[' + i + ']';
+    idxRow.appendChild(idxCell);
+  });
+}
+
+function arrInsert() {
+  const val = parseInt(document.getElementById('arr-val').value);
+  const idx = parseInt(document.getElementById('arr-idx').value);
+  if (isNaN(val)) { setMsg('arr-msg', '⚠ Enter a value.'); return; }
+  if (!isNaN(idx) && idx >= 0 && idx <= arrData.length) {
+    arrData.splice(idx, 0, val);
+    renderArray(idx, 'inserting');
+    setMsg('arr-msg', `Inserted ${val} at index [${idx}] — shifted ${arrData.length - idx - 1} elements right.`);
+  } else {
+    arrData.push(val);
+    renderArray(arrData.length-1, 'inserting');
+    setMsg('arr-msg', `Appended ${val} at index [${arrData.length-1}].`);
+  }
+}
+
+function arrDelete() {
+  const idx = parseInt(document.getElementById('arr-idx').value);
+  if (isNaN(idx) || idx < 0 || idx >= arrData.length) { setMsg('arr-msg', '⚠ Enter a valid index.'); return; }
+  const removed = arrData[idx];
+  const box = document.getElementById('arr-box-' + idx);
+  if (box) { box.classList.add('removing'); }
+  setTimeout(() => {
+    arrData.splice(idx, 1);
+    renderArray();
+    setMsg('arr-msg', `Deleted element ${removed} from index [${idx}].`);
+  }, 350);
+}
+
+async function arrSearch() {
+  if (arrSearching) return;
+  const val = parseInt(document.getElementById('arr-val').value);
+  if (isNaN(val)) { setMsg('arr-msg', '⚠ Enter a value to search.'); return; }
+  arrSearching = true;
+  setMsg('arr-msg', `Searching for ${val}...`);
+  for (let i = 0; i < arrData.length; i++) {
+    renderArray(i, 'searching');
+    await sleep(420);
+    if (arrData[i] === val) {
+      renderArray(i, 'found');
+      setMsg('arr-msg', `✓ Found ${val} at index [${i}]!`);
+      arrSearching = false;
+      return;
+    }
+  }
+  renderArray();
+  setMsg('arr-msg', `✗ ${val} not found in array.`);
+  arrSearching = false;
+}
+
+function arrAccess() {
+  const idx = parseInt(document.getElementById('arr-idx').value);
+  if (isNaN(idx) || idx < 0 || idx >= arrData.length) { setMsg('arr-msg', '⚠ Enter a valid index.'); return; }
+  renderArray(idx);
+  setMsg('arr-msg', `Accessed index [${idx}] → value is ${arrData[idx]} — O(1) direct access!`);
+}
+
+function arrReset() {
+  arrData = [14, 7, 23, 5, 31];
+  renderArray();
+  setMsg('arr-msg', 'Array reset to initial state.');
+}
+
+renderArray();
+
+// ======== LINKED LIST ========
+let llData = [10, 25, 7, 42];
+
+function renderLL(highlightIdx=-1) {
+  const stage = document.getElementById('ll-stage');
+  stage.innerHTML = '';
+  if (llData.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-family:var(--mono);font-size:0.85rem;color:var(--muted)';
+    empty.textContent = 'List is empty — NULL';
+    stage.appendChild(empty);
+    return;
+  }
+  llData.forEach((v, i) => {
+    const node = document.createElement('div');
+    node.className = 'll-node' + (i === highlightIdx ? ' hl' : '');
+    node.id = 'll-node-' + i;
+    const box = document.createElement('div');
+    box.className = 'll-box';
+    const dataDiv = document.createElement('div');
+    dataDiv.className = 'll-data';
+    dataDiv.textContent = v;
+    const ptrDiv = document.createElement('div');
+    ptrDiv.className = 'll-ptr';
+    ptrDiv.textContent = '→';
+    box.appendChild(dataDiv);
+    box.appendChild(ptrDiv);
+    node.appendChild(box);
+    if (i < llData.length - 1) {
+      const arrow = document.createElement('div');
+      arrow.className = 'll-arrow';
+      node.appendChild(arrow);
+    } else {
+      const nullDiv = document.createElement('div');
+      nullDiv.className = 'll-null';
+      nullDiv.textContent = 'NULL';
+      node.appendChild(nullDiv);
+    }
+    stage.appendChild(node);
+  });
+}
+
+function llPrepend() {
+  const val = parseInt(document.getElementById('ll-val').value);
+  if (isNaN(val)) { setMsg('ll-msg', '⚠ Enter a value.'); return; }
+  llData.unshift(val);
+  renderLL(0);
+  setMsg('ll-msg', `Prepended ${val} as new head node — O(1).`);
+}
+
+function llAppend() {
+  const val = parseInt(document.getElementById('ll-val').value);
+  if (isNaN(val)) { setMsg('ll-msg', '⚠ Enter a value.'); return; }
+  llData.push(val);
+  renderLL(llData.length-1);
+  setMsg('ll-msg', `Appended ${val} as new tail node — O(1) with tail pointer.`);
+}
+
+function llDeleteHead() {
+  if (llData.length === 0) { setMsg('ll-msg', '⚠ List is empty.'); return; }
+  const node = document.getElementById('ll-node-0');
+  if (node) node.classList.add('removing');
+  const removed = llData[0];
+  setTimeout(() => {
+    llData.shift();
+    renderLL();
+    setMsg('ll-msg', `Deleted head node (${removed}) — new head is ${llData[0] ?? 'NULL'} — O(1).`);
+  }, 380);
+}
+
+function llDeleteTail() {
+  if (llData.length === 0) { setMsg('ll-msg', '⚠ List is empty.'); return; }
+  const removed = llData[llData.length-1];
+  const node = document.getElementById('ll-node-' + (llData.length-1));
+  if (node) node.classList.add('removing');
+  setTimeout(() => {
+    llData.pop();
+    renderLL();
+    setMsg('ll-msg', `Deleted tail node (${removed}) — O(n) traversal needed.`);
+  }, 380);
+}
+
+async function llSearch() {
+  const val = parseInt(document.getElementById('ll-val').value);
+  if (isNaN(val)) { setMsg('ll-msg', '⚠ Enter a value to search.'); return; }
+  setMsg('ll-msg', `Traversing list for ${val}...`);
+  for (let i = 0; i < llData.length; i++) {
+    renderLL(i);
+    await sleep(450);
+    if (llData[i] === val) {
+      setMsg('ll-msg', `✓ Found ${val} at node index ${i}! Traversed ${i+1} node(s).`);
+      return;
+    }
+  }
+  renderLL();
+  setMsg('ll-msg', `✗ ${val} not found. Traversed all ${llData.length} nodes.`);
+}
+
+function llReset() {
+  llData = [10, 25, 7, 42];
+  renderLL();
+  setMsg('ll-msg', 'Linked list reset.');
+}
+
+renderLL();
+
+// ======== STACK ========
+let stackData = [];
+
+function renderStack() {
+  const stage = document.getElementById('stack-stage');
+  const emptyEl = document.getElementById('stack-empty');
+  // clear existing items
+  [...stage.querySelectorAll('.stack-item')].forEach(el => el.remove());
+  if (stackData.length === 0) {
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  stackData.forEach((v, i) => {
+    const item = document.createElement('div');
+    item.className = 'stack-item' + (i === stackData.length-1 ? ' top' : '');
+    item.id = 'stack-item-' + i;
+    const label = document.createElement('span');
+    label.className = 'stack-label';
+    label.textContent = i === stackData.length-1 ? 'TOP →' : '';
+    item.innerHTML = `<span class="stack-label">${i === stackData.length-1 ? '← TOP' : ''}</span><span>${v}</span><span style="width:40px"></span>`;
+    stage.appendChild(item);
+  });
+}
+
+function stackPush() {
+  const val = parseInt(document.getElementById('stack-val').value);
+  if (isNaN(val)) { setMsg('stack-msg', '⚠ Enter a value to push.'); return; }
+  if (stackData.length >= 8) { setMsg('stack-msg', '⚠ Stack overflow! Max size reached.'); return; }
+  stackData.push(val);
+  renderStack();
+  setMsg('stack-msg', `Pushed ${val} onto the stack — O(1). Stack size: ${stackData.length}.`);
+}
+
+function stackPop() {
+  if (stackData.length === 0) { setMsg('stack-msg', '⚠ Stack underflow! Stack is empty.'); return; }
+  const topEl = document.getElementById('stack-item-' + (stackData.length-1));
+  if (topEl) topEl.classList.add('removing');
+  const removed = stackData[stackData.length-1];
+  setTimeout(() => {
+    stackData.pop();
+    renderStack();
+    setMsg('stack-msg', `Popped ${removed} from stack — O(1). Stack size: ${stackData.length}.`);
+  }, 350);
+}
+
+function stackPeek() {
+  if (stackData.length === 0) { setMsg('stack-msg', '⚠ Stack is empty.'); return; }
+  setMsg('stack-msg', `Peek → Top element is ${stackData[stackData.length-1]} — O(1). Not removed.`);
+}
+
+function stackReset() {
+  stackData = [];
+  renderStack();
+  setMsg('stack-msg', 'Stack cleared.');
+}
+
+// ======== QUEUE ========
+let queueData = [];
+
+function renderQueue() {
+  const stage = document.getElementById('queue-stage');
+  stage.innerHTML = '';
+  if (queueData.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-family:var(--mono);font-size:0.85rem;color:var(--muted);padding:1rem';
+    empty.textContent = 'Queue is empty';
+    stage.appendChild(empty);
+    return;
+  }
+  // FRONT label
+  const fl = document.createElement('div');
+  fl.style.cssText = 'font-family:var(--mono);font-size:0.65rem;color:var(--queue);text-transform:uppercase;letter-spacing:1px;flex-shrink:0;writing-mode:vertical-lr;transform:rotate(180deg)';
+  fl.textContent = '← FRONT';
+  stage.appendChild(fl);
+
+  queueData.forEach((v, i) => {
+    const item = document.createElement('div');
+    item.className = 'queue-item' + (i === 0 ? ' front' : '');
+    item.id = 'queue-item-' + i;
+    const posLabel = document.createElement('div');
+    posLabel.className = 'queue-pos-label';
+    posLabel.textContent = i === 0 ? 'front' : i === queueData.length-1 ? 'rear' : '';
+    item.appendChild(posLabel);
+    const val = document.createElement('div');
+    val.textContent = v;
+    item.appendChild(val);
+    stage.appendChild(item);
+    if (i < queueData.length-1) {
+      const arrow = document.createElement('div');
+      arrow.className = 'queue-arrow';
+      arrow.textContent = '›';
+      stage.appendChild(arrow);
+    }
+  });
+
+  // REAR label
+  const rl = document.createElement('div');
+  rl.style.cssText = 'font-family:var(--mono);font-size:0.65rem;color:var(--queue);text-transform:uppercase;letter-spacing:1px;flex-shrink:0;writing-mode:vertical-lr';
+  rl.textContent = 'REAR →';
+  stage.appendChild(rl);
+}
+
+function queueEnqueue() {
+  const val = parseInt(document.getElementById('queue-val').value);
+  if (isNaN(val)) { setMsg('queue-msg', '⚠ Enter a value to enqueue.'); return; }
+  if (queueData.length >= 8) { setMsg('queue-msg', '⚠ Queue is full!'); return; }
+  queueData.push(val);
+  renderQueue();
+  setMsg('queue-msg', `Enqueued ${val} to rear — O(1). Queue size: ${queueData.length}.`);
+}
+
+function queueDequeue() {
+  if (queueData.length === 0) { setMsg('queue-msg', '⚠ Queue is empty!'); return; }
+  const frontEl = document.getElementById('queue-item-0');
+  if (frontEl) frontEl.classList.add('removing');
+  const removed = queueData[0];
+  setTimeout(() => {
+    queueData.shift();
+    renderQueue();
+    setMsg('queue-msg', `Dequeued ${removed} from front — O(1). Queue size: ${queueData.length}.`);
+  }, 350);
+}
+
+function queuePeek() {
+  if (queueData.length === 0) { setMsg('queue-msg', '⚠ Queue is empty!'); return; }
+  setMsg('queue-msg', `Front element is ${queueData[0]} — O(1). Not removed.`);
+}
+
+function queueReset() {
+  queueData = [];
+  renderQueue();
+  setMsg('queue-msg', 'Queue cleared.');
+}
+
+renderQueue();
+
+// NAV ACTIVE
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+      const id = e.target.id;
+      const map = {'array-section':'array','ll-section':'linkedlist','stack-section':'stack','queue-section':'queue'};
+      const link = document.querySelector(`.nav-link[data-ds="${map[id]}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, {threshold:0.3});
+['array-section','ll-section','stack-section','queue-section'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) observer.observe(el);
+});
+</script>
+</body>
+</html>
